@@ -1,7 +1,4 @@
-"""Monte Carlo coverage of the bootstrap confidence intervals.
-
-    uv run main.py
-
+"""
 Each replication draws three samples of size n from a fixed Gaussian design,
 computes the plug-in estimate and the basic bootstrap interval, and checks
 whether the interval contains the true value.
@@ -21,17 +18,15 @@ import polars as pl
 
 from wptinference import as_vector, bootstrap_ci, param_names, random_design
 
-# ----------------------------------------------------------------- setup ----
-D = 20                                   # dimension
-SAMPLE_SIZES = [250, 500, 1000, 2000]   # n, the same for all three samples
-N_SIM = 2000                            # Monte Carlo replications per n
+D = 20                                  # dimension
+SAMPLE_SIZES = [250, 500, 1000, 2000]   # same for all three samples
+N_SIM = 2000                            # Monte Carlo replications per each sample size
 N_BOOT = 1000                           # bootstrap resamples per replication
-LEVEL = 0.95                            # nominal coverage
-DESIGN_SEED = 0                         # population parameters
-SEED = 20261113                         # replications
-WORKERS = 8                             # parallel processes
-OUT = Path("results/coverage_d2")
-# -----------------------------------------------------------------------------
+LEVEL = 0.95
+DESIGN_SEED = 0
+SEED = 31415
+WORKERS = 14                            # parallel processes
+OUT = Path(f"results/coverage_d{D}")
 
 
 def one_replication(task):

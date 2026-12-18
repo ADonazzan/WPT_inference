@@ -22,8 +22,7 @@ def spd_sqrt(S: ArrayLike) -> Array:
 
 
 def brenier_matrix(S0: ArrayLike, S1: ArrayLike) -> Array:
-    """Brenier matrix B with B S0 B = S1, i.e. the linear part of the OT map
-    N(m0, S0) -> N(m1, S1):  B = S0^{-1/2} (S0^{1/2} S1 S0^{1/2})^{1/2} S0^{-1/2}.
+    """Brenier matrix from N(m0, S0) -> N(m1, S1)
     """
     S0 = np.asarray(S0, dtype=float)
     S1 = np.asarray(S1, dtype=float)
@@ -36,7 +35,7 @@ def brenier_matrix(S0: ArrayLike, S1: ArrayLike) -> Array:
 
 
 def lyapunov_solve(Q: Array, C: Array) -> Array:
-    """Unique X solving X Q + Q X = C for symmetric positive definite Q."""
+    """Solve X Q + Q X = C for symmetric positive definite Q."""
     lam, U = np.linalg.eigh(Q)
     K = (U.T @ C @ U) / (lam[:, None] + lam[None, :])
     return U @ K @ U.T
@@ -51,8 +50,8 @@ def parallel_transport(
     rtol: float = 1e-10,
     atol: float = 1e-12,
 ) -> Array:
-    """Parallel transport the linear part A0 of a tangent vector at N(., S0)
-    along the geodesic with Brenier matrix Bg (Theorem 3.3).
+    """Parallel transport the tangent vector at N(., S0)
+    along the geodesic with Brenier matrix Bg
     """
     A0 = _sym(np.asarray(A0, dtype=float))
     S0 = np.asarray(S0, dtype=float)
@@ -100,8 +99,7 @@ class Counterfactual:
 
     @property
     def T(self) -> Array:
-        """Linear part I + A of the counterfactual map. The map is the Brenier
-        map from the treated measure to the counterfactual iff this is PSD."""
+        """Linear part I + A of the counterfactual map."""
         return np.eye(len(self.a)) + self.A
 
     @property
