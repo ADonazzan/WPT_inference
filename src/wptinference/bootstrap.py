@@ -32,9 +32,7 @@ def as_vector(cf: Counterfactual) -> np.ndarray:
 def bootstrap_ci(X0, X1, X2, n_boot: int, level: float, rng: np.random.Generator):
     """Basic bootstrap interval for every scalar parameter.
 
-    Each of the three samples is resampled with replacement, independently.
-    With theta_hat the estimate and q*(p) the p-quantile of the bootstrap
-    replicates, at level 1 - alpha:
+    At level 1 - alpha:
 
         L = 2 theta_hat - q*(1 - alpha/2)
         U = 2 theta_hat - q*(alpha/2)

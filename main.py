@@ -18,24 +18,25 @@ import polars as pl
 
 from wptinference import as_vector, bootstrap_ci, param_names, random_design
 
-D = 20                                  # dimension
+D = 2
 SAMPLE_SIZES = [250, 500, 1000, 2000]   # same for all three samples
-N_SIM = 2000                            # Monte Carlo replications per each sample size
+N_SIM = 2000                            # Replications per each sample size
 N_BOOT = 1000                           # bootstrap resamples per replication
 LEVEL = 0.95
 DESIGN_SEED = 0
 SEED = 31415
-WORKERS = 14                            # parallel processes
+WORKERS = 8                            # parallel processes
 OUT = Path(f"results/coverage_d{D}")
 
 
 def one_replication(task):
+    "Compute bootstrap ci for the specified desgn"
     design, n, seed = task
     rng = np.random.default_rng(seed)
     X0, X1, X2 = design.sample(n, rng)
     start = time.perf_counter()
     theta_hat, lower, upper, boot_se = bootstrap_ci(X0, X1, X2, N_BOOT, LEVEL, rng)
-    seconds = time.perf_counter() - start   # one full bootstrap: N_BOOT resamples
+    seconds = time.perf_counter() - start
     return theta_hat, lower, upper, boot_se, seconds
 
 
@@ -57,7 +58,7 @@ def main():
     log(f"d={D}  n={SAMPLE_SIZES}  n_sim={N_SIM}  n_boot={N_BOOT}  level={LEVEL}  workers={WORKERS}")
     log(f"Monte Carlo SE of the coverage estimates: {mcse:.4f}")
 
-    replications, summary, timing = [], [], []
+    summary, timing = [], []
     seeds = np.random.SeedSequence(SEED).spawn(len(SAMPLE_SIZES))
     for n, seed in zip(SAMPLE_SIZES, seeds):
         tasks = [(design, n, s) for s in seed.spawn(N_SIM)]
@@ -77,17 +78,6 @@ def main():
         timing.append({"d": D, "n": n, "n_boot": N_BOOT, "mean_s": seconds.mean(),
                        "sd_s": seconds.std(ddof=1), "median_s": np.median(seconds),
                        "wall_s": wall, "workers": WORKERS})
-
-        replications.append(pl.DataFrame({
-            "n": n,
-            "rep": np.repeat(np.arange(N_SIM), len(names)),
-            "param": names * N_SIM,
-            "truth": np.tile(truth, N_SIM),
-            "estimate": est.ravel(),
-            "lower": lower.ravel(),
-            "upper": upper.ravel(),
-            "boot_se": boot_se.ravel(),
-        }))
         summary.append(pl.DataFrame({
             "n": n,
             "param": names,
@@ -100,7 +90,6 @@ def main():
             "ci_length": (upper - lower).mean(axis=0),
         }))
 
-    pl.concat(replications).write_parquet(OUT / "replications.parquet")
     summary = pl.concat(summary)
     summary.write_csv(OUT / "summary.csv")      # one row per (n, parameter)
     pl.DataFrame(timing).write_csv(OUT / "timing.csv")
@@ -127,7 +116,6 @@ def main():
             f"{r['se_ratio']:>10.3f}{r['cover']:>7.3f}{r['cover_min']:>7.3f}{r['cover_max']:>7.3f}"
         )
     log(f"Total run time: {(time.perf_counter() - run_start) / 60:.1f} min")
-    log(f"Wrote {OUT}/replications.parquet, summary.csv, timing.csv, run.log")
 
 
 if __name__ == "__main__":
